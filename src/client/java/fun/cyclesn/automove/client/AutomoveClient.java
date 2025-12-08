@@ -1,6 +1,7 @@
 package fun.cyclesn.automove.client;
 
 import fun.cyclesn.automove.client.commands.AiCommand;
+import fun.cyclesn.automove.client.commands.QuickReconnect;
 import fun.cyclesn.automove.client.config.AutoMoveConfig;
 import fun.cyclesn.automove.client.entity.FindEntity;
 import fun.cyclesn.automove.client.rag.LocalKnowledgeBase;
@@ -30,13 +31,6 @@ public class AutomoveClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         try {
-            try {
-                kb = new LocalKnowledgeBase(kbFile);
-                kb.load();
-                LOGGER.info("LocalKnowledgeBase 初始化成功: {}", kbFile);
-            } catch (IOException e) {
-                LOGGER.error("LocalKnowledgeBase 初始化失败", e);
-            }
             TrialChamber.init();
             AutoEatAndRod.init();
             HighlightVault.init();
@@ -44,6 +38,14 @@ public class AutomoveClient implements ClientModInitializer {
             AutoMoveConfig.INSTANCE.save();
             AiCommand.register();
             FindEntity.init();
+            QuickReconnect.register();
+            try {
+                kb = new LocalKnowledgeBase(kbFile);
+                kb.load();
+                LOGGER.info("LocalKnowledgeBase 初始化成功: {}", kbFile);
+            } catch (IOException e) {
+                LOGGER.error("LocalKnowledgeBase 初始化失败", e);
+            }
             ClientTickEvents.END_CLIENT_TICK.register(client -> {
                 if (client.player == null) return;
 

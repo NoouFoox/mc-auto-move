@@ -56,8 +56,6 @@ public class EmbeddingClient {
                 }
                 embedding = vec;
                 LOGGER.info("向量长度: {}", embedding.length);
-                send(source, "向量长度: " + embedding.length);
-                kb.load();
                 kb.add(text, embedding);
                 kb.save();
             } catch (Exception e) {

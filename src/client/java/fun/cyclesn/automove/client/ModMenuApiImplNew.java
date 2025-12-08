@@ -88,6 +88,15 @@ public class ModMenuApiImplNew implements ModMenuApi {
                     AutoMoveConfig.INSTANCE.findStrength = newValue;
                 })
                 .build());
+        general.addEntry(entryBuilder.startIntField(Text.literal("服务器重连延迟"), AutoMoveConfig.INSTANCE.reconnectDelay)
+                .setDefaultValue(5)
+                .setMin(1)
+                .setTooltip(Text.literal("单位是秒"))
+                .setMax(30)
+                .setSaveConsumer(newValue -> {
+                    AutoMoveConfig.INSTANCE.reconnectDelay = newValue;
+                })
+                .build());
         ConfigCategory ai = builder.getOrCreateCategory(Text.literal("AI 设置"));
         @SuppressWarnings({"rawtypes"})
         List<AbstractConfigListEntry> chatEntries = new ArrayList<>();
@@ -122,6 +131,12 @@ public class ModMenuApiImplNew implements ModMenuApi {
         embeddingEntries.add(entryBuilder.startTextField(Text.literal("模型"), AutoMoveConfig.INSTANCE.EmbeddingModel)
                 .setDefaultValue("")
                 .setSaveConsumer(newValue -> AutoMoveConfig.INSTANCE.EmbeddingModel = newValue)
+                .build());
+        embeddingEntries.add(entryBuilder.startIntField(Text.literal("similarityThreshold"), AutoMoveConfig.INSTANCE.similarityThreshold)
+                .setMax(50)
+                .setDefaultValue(3)
+                .setMin(1)
+                .setSaveConsumer(newValue -> AutoMoveConfig.INSTANCE.similarityThreshold = newValue)
                 .build());
         ai.addEntry(entryBuilder.startSubCategory(Text.literal("嵌入模型"), embeddingEntries).setExpanded(true).build());
         return builder.build();

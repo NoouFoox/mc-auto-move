@@ -2,9 +2,7 @@ package fun.cyclesn.automove.client.rag;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 import static fun.cyclesn.automove.client.AutomoveClient.LOGGER;
 
@@ -12,6 +10,7 @@ public class LocalKnowledgeBase {
 
     private final String csvFile;
     private final List<Entry> entries;
+    private final Object fileLock = new Object(); // 文件锁
 
     public LocalKnowledgeBase(String csvFile) throws IOException {
         this.csvFile = csvFile;
@@ -20,9 +19,11 @@ public class LocalKnowledgeBase {
         // 初始化文件，如果不存在就创建并写入表头
         File f = new File(csvFile);
         if (!f.exists()) {
-            try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(
-                    new FileOutputStream(f), StandardCharsets.UTF_8))) {
-                bw.write("id,\"text\",embedding\n");
+            synchronized (fileLock) {
+                try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(
+                        new FileOutputStream(f), StandardCharsets.UTF_8))) {
+                    bw.write("id,\"text\",embedding\n");
+                }
             }
         }
     }
@@ -36,35 +37,46 @@ public class LocalKnowledgeBase {
             this.embedding = embedding;
         }
     }
-
+    public void clear() throws IOException {
+        entries.clear();
+        // 覆盖原文件，只写表头
+        try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(
+                new FileOutputStream(csvFile), StandardCharsets.UTF_8))) {
+            bw.write("id,\"text\",embedding\n");
+        }
+    }
     /**
      * 添加条目
      */
     public void add(String text, float[] embedding) {
-        entries.add(new Entry(text, embedding));
+        synchronized (fileLock) { // 同步保护 entries
+            entries.add(new Entry(text, embedding));
+        }
     }
 
     /**
      * 保存到 CSV 文件（覆盖原文件）
      */
     public void save() throws IOException {
-        try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(
-                new FileOutputStream(csvFile), StandardCharsets.UTF_8))) {
-            bw.write("id,\"text\",embedding\n");
-            for (int i = 0; i < entries.size(); i++) {
-                Entry e = entries.get(i);
+        synchronized (fileLock) {
+            try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(
+                    new FileOutputStream(csvFile), StandardCharsets.UTF_8))) {
+                bw.write("id,\"text\",embedding\n");
+                for (int i = 0; i < entries.size(); i++) {
+                    Entry e = entries.get(i);
 
-                // 转义文本里的双引号
-                String text = e.text.replace("\"", "\"\"");
+                    // 转义文本里的双引号
+                    String text = e.text.replace("\"", "\"\"");
 
-                // 手动拼接 float[] 为字符串
-                StringBuilder sb = new StringBuilder();
-                for (int j = 0; j < e.embedding.length; j++) {
-                    sb.append(e.embedding[j]);
-                    if (j < e.embedding.length - 1) sb.append(";");
+                    // 手动拼接 float[] 为字符串
+                    StringBuilder sb = new StringBuilder();
+                    for (int j = 0; j < e.embedding.length; j++) {
+                        sb.append(e.embedding[j]);
+                        if (j < e.embedding.length - 1) sb.append(";");
+                    }
+
+                    bw.write(i + ",\"" + text + "\"," + sb.toString() + "\n");
                 }
-
-                bw.write(i + ",\"" + text + "\"," + sb.toString() + "\n");
             }
         }
     }
@@ -73,32 +85,34 @@ public class LocalKnowledgeBase {
      * 从 CSV 加载
      */
     public void load() throws IOException {
-        entries.clear();
-        File f = new File(csvFile);
-        if (!f.exists()) return;
+        synchronized (fileLock) {
+            entries.clear();
+            File f = new File(csvFile);
+            if (!f.exists()) return;
 
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(
-                new FileInputStream(csvFile), StandardCharsets.UTF_8))) {
-            String line = br.readLine(); // skip header
-            while ((line = br.readLine()) != null) {
-                // 正则分割 CSV，支持引号内逗号
-                String[] parts = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", 3);
-                if (parts.length < 3) continue;
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(
+                    new FileInputStream(csvFile), StandardCharsets.UTF_8))) {
+                String line = br.readLine(); // skip header
+                while ((line = br.readLine()) != null) {
+                    // 正则分割 CSV，支持引号内逗号
+                    String[] parts = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", 3);
+                    if (parts.length < 3) continue;
 
-                // 处理引号和双引号
-                String text = parts[1];
-                if (text.startsWith("\"") && text.endsWith("\"")) {
-                    text = text.substring(1, text.length() - 1).replace("\"\"", "\"");
+                    // 处理引号和双引号
+                    String text = parts[1];
+                    if (text.startsWith("\"") && text.endsWith("\"")) {
+                        text = text.substring(1, text.length() - 1).replace("\"\"", "\"");
+                    }
+
+                    // 解析 embedding
+                    String[] embStr = parts[2].split(";");
+                    float[] emb = new float[embStr.length];
+                    for (int i = 0; i < embStr.length; i++) {
+                        emb[i] = Float.parseFloat(embStr[i]);
+                    }
+
+                    entries.add(new Entry(text, emb));
                 }
-
-                // 解析 embedding
-                String[] embStr = parts[2].split(";");
-                float[] emb = new float[embStr.length];
-                for (int i = 0; i < embStr.length; i++) {
-                    emb[i] = Float.parseFloat(embStr[i]);
-                }
-
-                entries.add(new Entry(text, emb));
             }
         }
     }
@@ -110,16 +124,56 @@ public class LocalKnowledgeBase {
         LOGGER.info(Arrays.toString(query));
         Entry best = null;
         double bestScore = -1;
-        for (Entry e : entries) {
-            double sim = cosineSimilarity(query, e.embedding);
-            if (sim > bestScore) {
-                bestScore = sim;
-                best = e;
+        synchronized (fileLock) { // 保护 entries 遍历
+            for (Entry e : entries) {
+                double sim = cosineSimilarity(query, e.embedding);
+                if (sim > bestScore) {
+                    bestScore = sim;
+                    best = e;
+                }
             }
         }
         return best;
     }
+    public List<Entry> searchTopK(float[] query, int k) {
+        // 小顶堆，存储前 k 个最大相似度
+        PriorityQueue<EntryScore> heap = new PriorityQueue<>(Comparator.comparingDouble(es -> es.score));
 
+        synchronized (fileLock) { // 保护 entries 遍历
+            for (Entry e : entries) {
+                double sim = cosineSimilarity(query, e.embedding);
+
+                if (heap.size() < k) {
+                    heap.offer(new EntryScore(e, sim));
+                } else if (heap.peek() != null && sim > heap.peek().score) {
+                    heap.poll();
+                    heap.offer(new EntryScore(e, sim));
+                }
+            }
+        }
+
+        // 从堆中取出结果，按相似度从高到低排序
+        List<Entry> result = new ArrayList<>();
+        List<EntryScore> temp = new ArrayList<>();
+        while (!heap.isEmpty()) {
+            temp.add(heap.poll());
+        }
+        temp.sort((a, b) -> Double.compare(b.score, a.score)); // 降序
+        for (EntryScore es : temp) {
+            result.add(es.entry);
+        }
+        return result;
+    }
+
+    // 辅助类
+    private static class EntryScore {
+        Entry entry;
+        double score;
+        EntryScore(Entry entry, double score) {
+            this.entry = entry;
+            this.score = score;
+        }
+    }
     /**
      * 计算余弦相似度
      */

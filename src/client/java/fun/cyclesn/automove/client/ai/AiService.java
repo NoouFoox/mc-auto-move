@@ -39,8 +39,7 @@ public class AiService {
         new Thread(() -> {
             try {
                 float[] queryEmbedding = EmbeddingClient.getEmbeddingSync(question);
-                LOGGER.info("queryEmbedding: {}", queryEmbedding.length);
-                LocalKnowledgeBase.Entry kbEntry = kb.search(queryEmbedding);
+                List<LocalKnowledgeBase.Entry> topEntries = kb.searchTopK(queryEmbedding, 3);
                 String systemPrompt =
                         "你是 Minecraft " + mcVersion +
                                 " 版本的专家。回答要自然、简洁、贴近玩家语言，只基于该版本事实。" +
@@ -53,9 +52,14 @@ public class AiService {
                                 "\n数字、层数、概率 → §c红色" +
                                 "\n输出要自然、口语化，但保持信息准确。" +
                                 "\n只输出简短答案。";
-                if (kbEntry != null) {
-                    systemPrompt += "\n参考知识库内容: " + kbEntry.text;
-                    LOGGER.info(kbEntry.text);
+
+                if (topEntries != null && !topEntries.isEmpty()) {
+                    StringBuilder kbText = new StringBuilder();
+                    for (LocalKnowledgeBase.Entry entry : topEntries) {
+                        kbText.append(entry.text).append("\n");
+                        LOGGER.info(entry.text);
+                    }
+                    systemPrompt += "\n参考知识库内容: \n" + kbText.toString();
                 }
                 LOGGER.info(systemPrompt);
                 JsonArray messages = getJsonElements(question, systemPrompt);

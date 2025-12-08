@@ -35,7 +35,9 @@ public class AutoMoveConfig {
     public String EmbeddingUrl = "";
     public String EmbeddingKey = "";
     public String EmbeddingModel = "BAAI/bge-m3";
-
+    public int reconnectDelay = 5;
+//    知识库返回的最相关条目数量
+    public int similarityThreshold = 3;
     private AutoMoveConfig() {
     }
 
