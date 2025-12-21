@@ -37,7 +37,7 @@ public class AiCommand {
                                         return 1;
                                     }))
             );
-            ClientCommandManager.literal("ai")
+            dispatcher.register(literal("ai")
                     .then(ClientCommandManager.literal("read")
                             .then(ClientCommandManager.literal("clear")
                                     .executes(context -> {
@@ -48,14 +48,14 @@ public class AiCommand {
                                             src.sendFeedback(Text.literal("§a知识库已清空！"));
                                         } catch (Exception e) {
                                             src.sendFeedback(Text.literal("§c清空知识库失败: " + e.getMessage()));
-                                            e.printStackTrace();
+                                            LOGGER.error(e.getMessage());
                                         }
 
                                         return 1;
                                     })
                             )
-                    );
-
+                    )
+            );
             dispatcher.register(
                     ClientCommandManager.literal("ai")
                             .then(ClientCommandManager.literal("read")

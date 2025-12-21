@@ -18,7 +18,7 @@ import java.util.LinkedList;
 import java.util.List;
 
 import static fun.cyclesn.automove.client.AutomoveClient.LOGGER;
-import static fun.cyclesn.automove.client.AutomoveClient.kb;
+import static fun.cyclesn.automove.client.AutomoveClient.kbFile;
 
 public class AiService {
     private static final ChatHistory chatHistory = new ChatHistory();
@@ -39,6 +39,8 @@ public class AiService {
             new Thread(() -> {
                 try {
                     float[] queryEmbedding = EmbeddingClient.getEmbeddingSync(question);
+                    LocalKnowledgeBase kb = new LocalKnowledgeBase(kbFile);
+                    kb.load();
                     List<LocalKnowledgeBase.Entry> topEntries = kb.searchTopK(queryEmbedding, 3);
                     String systemPrompt =
                             "你是 Minecraft " + mcVersion +
@@ -58,6 +60,7 @@ public class AiService {
                         for (LocalKnowledgeBase.Entry entry : topEntries) {
                             kbText.append(entry.text).append("\n");
                             LOGGER.info(entry.text);
+                            LOGGER.info("entry.text{}", entry.text);
                         }
                         systemPrompt += "\n参考知识库内容: \n" + kbText;
                     }

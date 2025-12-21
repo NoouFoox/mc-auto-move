@@ -108,7 +108,8 @@ public class AutomoveClient implements ClientModInitializer {
     }
 
     private boolean isSword(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return false;
-        return stack.getItem().toString().toLowerCase().contains("sword");
+        return true ;
+//        if (stack == null || stack.isEmpty()) return false;
+//        return stack.getItem().toString().toLowerCase().contains("sword");
     }
 }
