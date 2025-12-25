@@ -77,7 +77,7 @@ public class BlockHighlighter {
                     matrices,
                     buf,
                     0, 1, 0,
-                    1, 100, 1,
+                    1, 300, 1,
                     0f, 1f, 1f, 1f // 青色线框
             );
         }

@@ -31,7 +31,6 @@ public class AutomoveClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         try {
-            TrialChamber.init();
             AutoEatAndRod.init();
             HighlightVault.init();
             AutoMoveConfig.INSTANCE = config;

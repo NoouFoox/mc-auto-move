@@ -38,6 +38,8 @@ public class AutoMoveConfig {
     public int reconnectDelay = 5;
 //    知识库返回的最相关条目数量
     public int similarityThreshold = 3;
+//    寻找油腻减小提
+    public Boolean findSculkShrieker = false;
     private AutoMoveConfig() {
     }
 
