@@ -48,7 +48,7 @@ public class HighlightVault {
                     String blockName = state.getBlock().getName().toString();
                     Identifier id = Registries.BLOCK.getId(state.getBlock());
                     if (AutoMoveConfig.INSTANCE.findSculkShrieker) {
-                        if (id.toString().toLowerCase().contains("sculk_shrieker")) {
+                        if (id.toString().toLowerCase().contains("reinforced_deepslate")) {
                             BlockHighlighter.highlight(pos);
                         }
                     }

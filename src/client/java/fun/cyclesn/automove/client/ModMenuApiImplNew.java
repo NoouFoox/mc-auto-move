@@ -60,7 +60,7 @@ public class ModMenuApiImplNew implements ModMenuApi {
                     }
                 })
                 .build());
-        general.addEntry(entryBuilder.startBooleanToggle(Text.literal("高亮尖啸体"), AutoMoveConfig.INSTANCE.findSculkShrieker)
+        general.addEntry(entryBuilder.startBooleanToggle(Text.literal("高亮强化深板岩"), AutoMoveConfig.INSTANCE.findSculkShrieker)
                 .setTooltip(Text.literal("开启后请重新进入世界/服务器"))
                 .setSaveConsumer(newValue -> {
                     AutoMoveConfig.INSTANCE.findSculkShrieker = newValue;
@@ -69,9 +69,9 @@ public class ModMenuApiImplNew implements ModMenuApi {
                     }
                 })
                 .build());
-        general.addEntry(entryBuilder.startBooleanToggle(Text.literal("宝库超级高亮"), AutoMoveConfig.INSTANCE.showHighLight)
+        general.addEntry(entryBuilder.startBooleanToggle(Text.literal("超级高亮"), AutoMoveConfig.INSTANCE.showHighLight)
                 .setSaveConsumer(newValue -> AutoMoveConfig.INSTANCE.showHighLight = newValue)
-                .setTooltip(Text.literal("开启后会有一个长度为300格的大柱子显示在宝库上放"))
+                .setTooltip(Text.literal("开启后会有一个长度为300格的大柱子显示在强化深板岩/宝库上方"))
                 .build());
         general.addEntry(entryBuilder.startBooleanToggle(Text.literal("开启寻找实体"), AutoMoveConfig.INSTANCE.findEntity)
                 .setSaveConsumer(newValue -> {
